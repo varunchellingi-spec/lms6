@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Browse restaurants, food categories, and locations." />
+  <title>Online Food Delivery System</title>
+  <link rel="stylesheet" href="food-delivery.css" />
+</head>
+<body>
+  <main>
+    <header class="page-heading">
+      <p class="eyebrow">Find something delicious</p>
+      <h1>Online Food Delivery System</h1>
+      <p class="intro">Explore restaurants, discover food categories, and find great food near you.</p>
+    </header>
+
+    <section class="restaurant-section" aria-labelledby="restaurant-heading">
+      <div class="section-top">
+        <h2 id="restaurant-heading">Available Restaurants</h2>
+        <button id="load-restaurants" type="button">
+          <span aria-hidden="true">↻</span> Load Restaurants
+        </button>
+      </div>
+      <div id="restaurant-list" class="restaurant-grid" aria-live="polite" aria-busy="false"></div>
+      <p id="status-message" class="status">Click “Load Restaurants” to view restaurant details.</p>
+    </section>
+  </main>
+
+  <script>
+    const loadButton = document.getElementById("load-restaurants");
+    const restaurantList = document.getElementById("restaurant-list");
+    const statusMessage = document.getElementById("status-message");
+
+    async function loadRestaurants() {
+      loadButton.disabled = true;
+      restaurantList.setAttribute("aria-busy", "true");
+      statusMessage.classList.remove("error");
+      statusMessage.textContent = "Loading restaurants…";
+
+      try {
+           const response = await fetch("fodd-delivery.json");
+        if (!response.ok) {
+          throw new Error(`Request failed (${response.status})`);
+        }
+
+        const restaurants = await response.json();
+        if (!Array.isArray(restaurants)) {
+          throw new Error("The restaurant data has an unexpected format.");
+        }
+
+        restaurantList.replaceChildren();
+        restaurants.forEach((restaurant, index) => {
+          const card = document.createElement("article");
+          card.className = "restaurant-card";
+          card.style.animationDelay = `${Math.min(index * 55, 275)}ms`;
+
+          const name = document.createElement("h3");
+          name.textContent = restaurant.name;
+
+          const category = document.createElement("p");
+          const categoryLabel = document.createElement("span");
+          categoryLabel.className = "category";
+          categoryLabel.textContent = restaurant.category;
+          category.append(categoryLabel);
+
+          const location = document.createElement("p");
+          const locationLabel = document.createElement("strong");
+          locationLabel.textContent = "Location: ";
+          location.append(locationLabel, document.createTextNode(restaurant.location));
+
+          card.append(name, category, location);
+          restaurantList.append(card);
+        });
+
+        statusMessage.textContent = `${restaurants.length} restaurants loaded.`;
+      } catch (error) {
+        restaurantList.replaceChildren();
+        statusMessage.classList.add("error");
+        statusMessage.textContent = "Could not load restaurants. Run this page from a local web server and try again.";
+        console.error("Error loading restaurant data:", error);
+      } finally {
+        loadButton.disabled = false;
+        restaurantList.setAttribute("aria-busy", "false");
+      }
+    }
+
+    loadButton.addEventListener("click", loadRestaurants);
+  </script>
+</body>
+</html>
